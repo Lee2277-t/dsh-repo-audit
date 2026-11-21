@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Repo audit",
+    "description": "Check a project directory before making it public: credential-shaped strings, leaked local paths, missing docs, oversized files. Adds repo_audit and secret_scan."
+  }
+}

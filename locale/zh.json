@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "发布前审计",
+    "description": "项目公开前先扫一遍：凭据特征、泄漏的本机路径、缺失的文档、过大的文件。新增 repo_audit 与 secret_scan 两个工具。"
+  }
+}
