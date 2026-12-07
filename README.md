@@ -89,4 +89,4 @@ maxFindings: 40
 
 ## 许可
 
-AGPL-3.0-only。
+MIT。
