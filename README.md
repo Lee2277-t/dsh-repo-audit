@@ -21,14 +21,12 @@ dsh plugin add github:Lee2277-t/dsh-repo-audit
 repo_audit({ path: "D:/work/my-project" })
 ```
 
-不想开 DSH 界面、或者要放进 CI，可以用仓库自带的命令行示例
-（先装两个运行期依赖，之后就能直接跑）：
+不想开 DSH 界面、或者要放进 CI，可以用仓库自带的命令行示例（**零依赖**，clone 下来就能跑，
+不需要 `npm install`）：
 
 ```bash
 git clone https://github.com/Lee2277-t/dsh-repo-audit
-cd dsh-repo-audit
-npm install --no-save --no-package-lock @deepseek-ai/dsh-tools@0.2.2-rc.5 @deepseek-ai/schemastery@3
-node examples/ci-audit.mjs D:/work/my-project --fail-on block
+node dsh-repo-audit/examples/ci-audit.mjs D:/work/my-project --fail-on block
 ```
 
 `--fail-on block` 时，凭据命中会以非 0 退出，可以直接当发布门禁；完整用法见
@@ -54,7 +52,7 @@ repo_audit D:\work\my-project
     const token = "ghp_AAAA..."   // TODO 换掉
 
 ## local paths in publishable text (2)
-- docs/setup.md:8  C:/Users/someone/project
+- docs/setup.md:8  中文用户目录  在 C:\Users\王小明\Desktop 下跑过
 
 ## docs (missing LICENSE)
 - README: yes
@@ -85,6 +83,24 @@ secret_scan({ path: "." })
   "hits": [{ "kind": "GitHub token", "file": "src/config.js", "line": 12, "sample": "const token = \"ghp_AAAA...\"" }]
 }
 ```
+
+## 检查项
+
+规则表在 [`lib/scan.js`](lib/scan.js)，每条都有 `tests/scan.test.mjs` 的命中/不误报夹具。
+
+| 类别 | 规则 | 命中示例 | 不误报 |
+| --- | --- | --- | --- |
+| 凭据 | GitHub token（`ghp_`/`gho_`/`ghu_`/`ghs_`/`ghr_`）、fine-grained PAT（`github_pat_`） | `ghp_` + 36 位 | `ghp_abc123` 这类短示例 |
+| 凭据 | Slack token（`xox[baprs]-`）、应用级 token（`xapp-1-`） | `xoxb-123…` | `xoxb-1` |
+| 凭据 | 私钥 PEM 头：RSA / EC / DSA / OPENSSH / ENCRYPTED / `PGP PRIVATE KEY BLOCK` | `-----BEGIN ENCRYPTED PRIVATE KEY-----` | `-----BEGIN PUBLIC KEY-----`、`CERTIFICATE` |
+| 凭据 | AWS `AKIA…`、Google `AIza…`、OpenAI 风格 `sk-…`、Stripe `sk_live_`/`rk_test_`、Bearer 字面量 | `AKIA` + 16 位 | 正则源码里的 `AKIA[0-9A-Z]{16}` |
+| 路径 | 中文用户目录：`C:\Users\王小明\…` | 中文真实用户名 | `C:\Users\用户名\…`、`***`、`xxx`、`张三` |
+| 路径 | Windows / Unix 用户目录、盘符绝对路径（含中文项目目录） | `D:\开发\my-app` | `%USERPROFILE%`、`~/…`、`C:\Windows`、`C:\Program Files` |
+| 文档 | README / LICENSE / .gitignore 是否齐全 | 缺两项 → `NEEDS-WORK` | — |
+| 体积 | 超过 `largeFileMB`（默认 5 MB）的文件 | 82 MB 的 mp4 | — |
+
+命中不是判定：每条都带文件:行号与原文片段，示例占位符和文档片段也会被列出来，
+需要人看一眼。
 
 ## 在 CI 里跑（GitHub Action）
 
@@ -120,14 +136,11 @@ jobs:
         with:
           node-version: '22'
 
-      - name: Install the plugin's runtime peers
-        working-directory: plugin
-        run: npm install --no-save --no-package-lock @deepseek-ai/dsh-tools@0.2.2-rc.5 @deepseek-ai/schemastery@3
-
       - name: repo_audit
         run: node plugin/examples/ci-audit.mjs target --fail-on block
 ```
 
+`examples/ci-audit.mjs` 不依赖 DSH 运行时，所以工作流里不需要额外的 `npm install`。
 `--fail-on` 控制门禁阈值：默认 `block`（只拦凭据），`needs-work` 会把文档缺失也当失败，
 `never` 只打印报告、不失败。工作流里的 `target` 就是要审计的 checkout 根目录。
 
@@ -152,6 +165,18 @@ and call `repo_audit` / `secret_scan`. Two real scans are in
 [docs/sample-report.md](docs/sample-report.md), and `examples/ci-audit.mjs` runs the same
 checks as a deterministic CI gate.
 
+## 测试
+
+```bash
+npm test                          # node --test "tests/*.test.mjs"（39 项）
+node examples/ci-audit.mjs . --json   # 命令行 + JSON，CI 用的就是它
+```
+
+夹具全部用 `node:fs` 写在系统临时目录里（干净仓库、凭据仓库、文档缺失、大文件、
+每条规则的命中/不误报、`--fail-on` 退出码、`--json` 字段），跑完自动删除；
+不联网、不需要 `npm install`。CI 每次 push 都会跑一遍。测试文件里带凭据形状的字符串，
+所以拿 `repo_audit` 扫本仓库自身会命中——那不是泄漏，是夹具。
+
 ## 安装
 
 ```
@@ -170,6 +195,8 @@ maxFindings: 40
 - 正则匹配，不认 base64 编码后的密钥。
 - 大文件按字节数判断，不看内容类型。
 - 不读 git 历史，只管工作区当前文件。
+- 中文脱敏写法（`用户名`、`***`、`xxx`、`张三`）按占位符处理、不上报——
+  代价是真有人叫这些名字时会漏掉；宁可少报一次噪声，也不要让每次扫描都红。
 - 命中不等于泄漏：示例路径、占位符、文档里的演示片段都会被列出来，需要人工确认。
 
 ## 许可

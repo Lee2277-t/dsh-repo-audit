@@ -29,6 +29,9 @@ jobs:
               if ($LASTEXITCODE -ne 0) { $bad = 1; Write-Host "FAIL $($_.FullName)" }
             }
           if ($bad -ne 0) { exit 1 }
+      - name: behavior tests
+        shell: pwsh
+        run: node --test "tests/*.test.mjs"
       - name: package.json files exist
         shell: pwsh
         run: |

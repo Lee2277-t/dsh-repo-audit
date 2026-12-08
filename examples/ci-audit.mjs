@@ -4,11 +4,14 @@
 //
 //   node examples/ci-audit.mjs [path] [--fail-on block|needs-work|never] [--json]
 //
-// The plugin itself stays a normal DSH plugin: this file only wires the two
-// registered tools to a throwaway context and prints their results.
+// 这里直接调用 lib/scan.js：和插件里的两个工具是同一份实现，但不需要安装
+// DSH 运行期依赖，clone 下来就能跑。
+//
+// 退出码：0 未达阈值 / 1 达到阈值 / 2 参数错误。
 
+import fs from 'node:fs'
 import path from 'node:path'
-import { apply } from '../index.js'
+import { auditDirectory, secretScanData } from '../lib/scan.js'
 
 const args = process.argv.slice(2)
 const flagValue = (name) => {
@@ -22,23 +25,30 @@ if (!['block', 'needs-work', 'never'].includes(failOn)) {
 }
 const target = path.resolve(args.find((arg) => !arg.startsWith('--') && arg !== failOn) ?? '.')
 
-const tools = new Map()
-apply({ tools: { register: (tool) => tools.set(tool.name, tool) } }, { largeFileMB: 5, maxFindings: 40 })
+let stat
+try {
+  stat = fs.statSync(target)
+} catch {
+  console.error(`path does not exist: ${target}`)
+  process.exit(2)
+}
+if (!stat.isDirectory()) {
+  console.error(`not a directory: ${target}`)
+  process.exit(2)
+}
 
-const audit = await tools.get('repo_audit').execute({ path: target })
-const scan = await tools.get('secret_scan').execute({ path: target })
-const secrets = JSON.parse(scan)
-const verdict = /verdict: ([A-Z-]+)/.exec(audit)?.[1] ?? 'UNKNOWN'
+const audit = auditDirectory(target, { largeFileMB: 5, maxFindings: 40 })
+const secrets = secretScanData(target)
 
 if (args.includes('--json')) {
-  console.log(JSON.stringify({ target, verdict, credentialHits: secrets.findings, filesScanned: secrets.filesScanned, secrets }, null, 2))
+  console.log(JSON.stringify({ target, verdict: audit.verdict, credentialHits: secrets.findings, filesScanned: secrets.filesScanned, secrets }, null, 2))
 } else {
-  console.log(audit)
+  console.log(audit.text)
   console.log('')
   console.log('## secret_scan (JSON, suitable for a CI gate)')
-  console.log(scan)
+  console.log(JSON.stringify(secrets, null, 2))
 }
 
 const rank = { OK: 0, 'NEEDS-WORK': 1, BLOCK: 2 }
 const threshold = failOn === 'never' ? Infinity : { block: rank.BLOCK, 'needs-work': rank['NEEDS-WORK'] }[failOn]
-process.exit((rank[verdict] ?? 0) >= threshold ? 1 : 0)
+process.exit((rank[audit.verdict] ?? 0) >= threshold ? 1 : 0)
