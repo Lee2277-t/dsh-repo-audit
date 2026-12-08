@@ -157,25 +157,14 @@ jobs:
 ## English
 
 `dsh-repo-audit` is a DSH plugin that audits a project directory before it is pushed to a
-public remote. It flags credential-shaped strings, local absolute paths inside publishable
-text, missing README / LICENSE / `.gitignore`, and files above the size limit, with the
-file, line and a short sample for every hit. Hits are leads, not verdicts: regex matches
-still need a human look. Install with `dsh plugin add github:Lee2277-t/dsh-repo-audit`
-and call `repo_audit` / `secret_scan`. Two real scans are in
-[docs/sample-report.md](docs/sample-report.md), and `examples/ci-audit.mjs` runs the same
-checks as a deterministic CI gate.
-
-## 测试
-
-```bash
-npm test                          # node --test "tests/*.test.mjs"（39 项）
-node examples/ci-audit.mjs . --json   # 命令行 + JSON，CI 用的就是它
-```
-
-夹具全部用 `node:fs` 写在系统临时目录里（干净仓库、凭据仓库、文档缺失、大文件、
-每条规则的命中/不误报、`--fail-on` 退出码、`--json` 字段），跑完自动删除；
-不联网、不需要 `npm install`。CI 每次 push 都会跑一遍。测试文件里带凭据形状的字符串，
-所以拿 `repo_audit` 扫本仓库自身会命中——那不是泄漏，是夹具。
+public remote. It flags credential-shaped strings (GitHub tokens and fine-grained PATs,
+Slack tokens, AWS/Google/OpenAI/Stripe keys, PEM private-key headers), local absolute paths
+inside publishable text (including Chinese user directories), missing README / LICENSE /
+`.gitignore`, and files above the size limit, with the file, line and a short sample for
+every hit. Hits are leads, not verdicts: regex matches still need a human look. Install with
+`dsh plugin add github:Lee2277-t/dsh-repo-audit` and call `repo_audit` / `secret_scan`. Two
+real scans are in [docs/sample-report.md](docs/sample-report.md), and
+`examples/ci-audit.mjs` runs the same checks as a deterministic, dependency-free CI gate.
 
 ## 安装
 
@@ -189,6 +178,18 @@ dsh plugin add github:Lee2277-t/dsh-repo-audit
 largeFileMB: 5
 maxFindings: 40
 ```
+
+## 测试
+
+```bash
+npm test                              # node --test "tests/*.test.mjs"（39 项）
+node examples/ci-audit.mjs . --json   # 命令行 + JSON，CI 用的就是它
+```
+
+夹具全部用 `node:fs` 写在系统临时目录里（干净仓库、凭据仓库、文档缺失、大文件、
+每条规则的命中/不误报、`--fail-on` 退出码、`--json` 字段），跑完自动删除；
+不联网、不需要 `npm install`。CI 每次 push 都会跑一遍。测试文件里带凭据形状的字符串，
+所以拿 `repo_audit` 扫本仓库自身会命中——那不是泄漏，是夹具。
 
 ## 限制
 
