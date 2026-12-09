@@ -203,3 +203,8 @@ node examples/ci-audit.mjs . --json   # 命令行 + JSON，CI 用的就是它
 ## 许可
 
 MIT。
+
+
+## 关于 npm 上的同名包
+
+npm 上的 `dsh-repo-audit` 不是本仓库发布的。本项目通过 DSH 插件目录或 `git clone` 安装，请不要从 npm 安装同名包。
