@@ -1,6 +1,6 @@
 # dsh-repo-audit bundle patch: mounts the plugin into the host profile.
 - insert:
     - id: repo-audit
-      name: 'dsh-repo-audit'
+      name: '@lee2277/dsh-repo-audit'
       config:
         largeFileMB: 5
