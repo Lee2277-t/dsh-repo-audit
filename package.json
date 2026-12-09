@@ -1,5 +1,5 @@
 {
-  "name": "dsh-repo-audit",
+  "name": "@lee2277/dsh-repo-audit",
   "version": "1.1.0",
   "description": "Pre-publish audit for a project directory: credential-shaped strings, leaked local paths, missing docs and oversized files, with line-accurate findings.",
   "type": "module",
