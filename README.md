@@ -205,6 +205,8 @@ node examples/ci-audit.mjs . --json   # 命令行 + JSON，CI 用的就是它
 MIT。
 
 
-## 关于 npm 上的同名包
+## 包名
 
-npm 上的 `dsh-repo-audit` 不是本仓库发布的。本项目通过 DSH 插件目录或 `git clone` 安装，请不要从 npm 安装同名包。
+npm 上的包名是 `@lee2277/dsh-repo-audit`（未加作用域的 `dsh-repo-audit` 与本项目无关，请不要安装）。
+安装走 DSH 插件目录、`git clone`，或 `dsh plugin --profile <profile> add github:Lee2277-t/dsh-repo-audit`。
+
