@@ -1,0 +1,7 @@
+- id: dsh-repo-audit
+  name: dsh-repo-audit (staged secret & leak gate)
+  description: Scan staged files for leaked credentials and hardcoded local paths before commit.
+  entry: node examples/ci-audit.mjs . --staged --redact --fail-on block
+  language: node
+  pass_filenames: false
+  always_run: true

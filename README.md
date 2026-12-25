@@ -29,9 +29,14 @@ repo_audit({ path: "D:/work/my-project" })
 ```bash
 git clone https://github.com/Lee2277-t/dsh-repo-audit
 node dsh-repo-audit/examples/ci-audit.mjs D:/work/my-project --fail-on block
+
+# 借鉴 gitleaks：仅扫暂存区、日志脱敏、基线降噪、SARIF 2.1.0 输出
+node dsh-repo-audit/examples/ci-audit.mjs . --staged --redact --format sarif
+node dsh-repo-audit/examples/ci-audit.mjs . --write-baseline .repo-audit-baseline.json --fail-on never
+node dsh-repo-audit/examples/ci-audit.mjs . --baseline .repo-audit-baseline.json --redact --fail-on block
 ```
 
-`--fail-on block` 时，凭据命中会以非 0 退出，可以直接当发布门禁；完整用法见
+仓库同时提供 `.pre-commit-hooks.yaml`，可直接接入 `pre-commit`。`--fail-on block` 时，凭据命中会以非 0 退出，可以直接当发布门禁；完整用法见
 [docs/sample-report.md](docs/sample-report.md)。
 
 ## 为什么
