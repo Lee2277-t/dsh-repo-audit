@@ -36,8 +36,24 @@ node dsh-repo-audit/examples/ci-audit.mjs . --write-baseline .repo-audit-baselin
 node dsh-repo-audit/examples/ci-audit.mjs . --baseline .repo-audit-baseline.json --redact --entropy --fail-on block
 ```
 
-仓库同时提供 `.pre-commit-hooks.yaml`，也支持在目标目录放 `.repo-audit.json`（或 `--config`）配置 `ignorePaths`、`ignoreKinds` 与 `extraSecretPatterns`。`--fail-on block` 时，凭据命中会以非 0 退出，可以直接当发布门禁；完整用法见
-[docs/sample-report.md](docs/sample-report.md)。
+仓库同时提供 `.pre-commit-hooks.yaml`，也支持在目标目录放 `.repo-audit.json`（或 `--config`）配置 `ignorePaths`、`ignoreKinds` 与 `extraSecretPatterns`。`--fail-on block` 时，凭据命中会以非 0 退出，可以直接当发布门禁；完整用法见 [docs/sample-report.md](docs/sample-report.md)。
+
+### 跨 Harness 通用接入（MCP Server，不限 DSH）
+
+仓库内置零依赖标准 stdio MCP Server（[`bin/mcp-server.mjs`](bin/mcp-server.mjs)，同时支持 NDJSON 与 `Content-Length` 帧），可直接接入 **Antigravity、Claude Code、Codex、Cursor、OpenCode、DSH、Windsurf** 等任意支持 MCP 的宿主，无需 `npm install`：
+
+```json
+{
+  "mcpServers": {
+    "repo-audit": {
+      "command": "node",
+      "args": ["/path/to/dsh-repo-audit/bin/mcp-server.mjs"]
+    }
+  }
+}
+```
+
+暴露 `repo_audit` 与 `secret_scan` 两个工具。
 
 ## 为什么
 

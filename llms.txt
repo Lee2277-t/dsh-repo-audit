@@ -1,0 +1,11 @@
+# dsh-repo-audit
+
+> Zero-dependency pre-publish repository & secret auditor. Works across **all AI harnesses** via its universal stdio MCP server (`bin/mcp-server.mjs`), as a standalone CLI (`examples/ci-audit.mjs`), as a `pre-commit` hook (`.pre-commit-hooks.yaml`), and as a DeepSeek Harness (DSH) plugin.
+
+## Entrypoints
+
+- **Universal MCP Server (Antigravity / Claude Code / Codex / Cursor / OpenCode / DSH)**: `node bin/mcp-server.mjs`
+  - Exposes `repo_audit` and `secret_scan` over stdio JSON-RPC 2.0 (NDJSON & `Content-Length`).
+- **Standalone CLI / CI Gate**: `node examples/ci-audit.mjs <dir> [--fail-on block|needs-work|never] [--format text|json|sarif] [--redact] [--staged] [--entropy] [--config .repo-audit.json] [--baseline <file>] [--write-baseline <file>]`
+- **DSH Plugin**: `dsh plugin add github:Lee2277-t/dsh-repo-audit`
+- **Tests**: `node --test "tests/*.test.mjs"`

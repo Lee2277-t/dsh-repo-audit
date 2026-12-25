@@ -22,6 +22,21 @@ node dsh-repo-audit/examples/ci-audit.mjs . --baseline .repo-audit-baseline.json
 
 Also includes `.pre-commit-hooks.yaml` and optional `.repo-audit.json` (`--config`) support for `ignorePaths`, `ignoreKinds`, and `extraSecretPatterns`. With `--fail-on block`, credential hits exit non-zero so it works directly as a publish gate.
 
+## Use in Any Harness (Universal Stdio MCP Server)
+
+Not limited to DSH: `bin/mcp-server.mjs` exposes `repo_audit` and `secret_scan` over zero-dependency stdio JSON-RPC 2.0 (NDJSON & `Content-Length`) for **Antigravity, Claude Code, Codex, Cursor, OpenCode, Windsurf, Cline, and DSH**:
+
+```json
+{
+  "mcpServers": {
+    "repo-audit": {
+      "command": "node",
+      "args": ["/path/to/dsh-repo-audit/bin/mcp-server.mjs"]
+    }
+  }
+}
+```
+
 ## License
 
 [MIT](LICENSE) © 2026 LeeConstantine
