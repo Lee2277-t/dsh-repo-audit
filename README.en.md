@@ -14,13 +14,13 @@ dsh plugin add github:Lee2277-t/dsh-repo-audit
 git clone https://github.com/Lee2277-t/dsh-repo-audit
 node dsh-repo-audit/examples/ci-audit.mjs /path/to/project --fail-on block
 
-# Gitleaks-style options: staged pre-commit, redaction, baseline, SARIF 2.1.0
+# Gitleaks-style options: staged pre-commit, redaction, baseline, entropy, custom config, SARIF 2.1.0
 node dsh-repo-audit/examples/ci-audit.mjs . --staged --redact --format sarif
 node dsh-repo-audit/examples/ci-audit.mjs . --write-baseline .repo-audit-baseline.json --fail-on never
-node dsh-repo-audit/examples/ci-audit.mjs . --baseline .repo-audit-baseline.json --redact --fail-on block
+node dsh-repo-audit/examples/ci-audit.mjs . --baseline .repo-audit-baseline.json --redact --entropy --fail-on block
 ```
 
-Also includes `.pre-commit-hooks.yaml` for direct `pre-commit` integration. With `--fail-on block`, credential hits exit non-zero so it works directly as a publish gate.
+Also includes `.pre-commit-hooks.yaml` and optional `.repo-audit.json` (`--config`) support for `ignorePaths`, `ignoreKinds`, and `extraSecretPatterns`. With `--fail-on block`, credential hits exit non-zero so it works directly as a publish gate.
 
 ## License
 

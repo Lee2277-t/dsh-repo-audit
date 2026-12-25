@@ -5,7 +5,8 @@
 //   node examples/ci-audit.mjs [path]
 //     [--fail-on block|needs-work|never]
 //     [--format text|json|sarif | --json]
-//     [--redact] [--staged]
+//     [--redact] [--staged] [--entropy] [--entropy-threshold 4.5]
+//     [--config .repo-audit.json]
 //     [--baseline file.json] [--write-baseline file.json]
 //
 // Exit codes: 0 below threshold / 1 at or above threshold / 2 usage error.
@@ -18,14 +19,17 @@ import {
   buildReport,
   buildSarif,
   filterBaseline,
+  filterIgnoredFiles,
   fingerprintSecret,
+  loadAuditConfig,
+  scanHighEntropy,
   scanLeaks,
   scanSecrets,
   walkFiles,
 } from '../lib/scan.js'
 
 const args = process.argv.slice(2)
-const valueFlags = new Set(['--fail-on', '--format', '--baseline', '--write-baseline'])
+const valueFlags = new Set(['--fail-on', '--format', '--baseline', '--write-baseline', '--config', '--entropy-threshold'])
 const flagValue = (name) => {
   const index = args.indexOf(name)
   return index >= 0 ? args[index + 1] : undefined
@@ -66,8 +70,24 @@ if (!stat.isDirectory()) {
 
 const redact = args.includes('--redact')
 const staged = args.includes('--staged')
+const enableEntropy = args.includes('--entropy')
+const entropyThresholdRaw = flagValue('--entropy-threshold')
+const entropyThreshold = entropyThresholdRaw !== undefined ? Number(entropyThresholdRaw) : 4.5
+if (!Number.isFinite(entropyThreshold) || entropyThreshold <= 0) {
+  console.error('--entropy-threshold must be a positive number')
+  process.exit(2)
+}
+const configPath = flagValue('--config')
 const baselinePath = flagValue('--baseline')
 const writeBaselinePath = flagValue('--write-baseline')
+
+let auditConfig
+try {
+  auditConfig = loadAuditConfig(target, configPath)
+} catch (err) {
+  console.error(`failed to load config: ${err.message}`)
+  process.exit(2)
+}
 
 let files
 if (staged) {
@@ -85,8 +105,15 @@ if (staged) {
 } else {
   files = walkFiles(target, MAX_FILES)
 }
+files = filterIgnoredFiles(target, files, auditConfig.ignorePaths)
 
-const rawHits = scanSecrets(target, files, { redact, fingerprint: true })
+const rawHits = scanSecrets(target, files, {
+  redact,
+  fingerprint: true,
+  extraPatterns: auditConfig.extraPatterns,
+  ignoreKinds: auditConfig.ignoreKinds,
+})
+const entropyHits = enableEntropy ? scanHighEntropy(target, files, { threshold: entropyThreshold, redact }) : []
 const leaks = scanLeaks(target, files, 40)
 
 if (writeBaselinePath) {
@@ -127,12 +154,15 @@ const rawVerdict = /verdict: ([A-Z-]+)/.exec(reportText)?.[1] ?? 'UNKNOWN'
 const verdict = rawVerdict === 'BLOCK' && activeHits.length === 0 ? (reportText.includes('missing ') && /missing [^,]+,/.test(reportText) ? 'NEEDS-WORK' : 'OK') : rawVerdict
 
 if (format === 'sarif') {
-  console.log(JSON.stringify(buildSarif({ secrets: sarifHits, leaks }), null, 2))
+  console.log(JSON.stringify(buildSarif({ secrets: sarifHits, leaks: [...leaks, ...entropyHits] }), null, 2))
 } else if (format === 'json') {
-  console.log(JSON.stringify({ target, verdict, credentialHits: activeHits.length, suppressed, filesScanned: secrets.filesScanned, secrets }, null, 2))
+  const payload = { target, verdict, credentialHits: activeHits.length, suppressed, filesScanned: secrets.filesScanned, secrets }
+  if (enableEntropy) payload.entropyFindings = entropyHits
+  console.log(JSON.stringify(payload, null, 2))
 } else {
   console.log(reportText)
   if (suppressed > 0) console.log(`(baseline suppressed ${suppressed} credential finding(s))`)
+  if (enableEntropy) console.log(`(entropy scan >= ${entropyThreshold}: ${entropyHits.length} candidate(s))`)
   console.log('')
   console.log('## secret_scan (JSON, suitable for a CI gate)')
   console.log(JSON.stringify(secrets, null, 2))
