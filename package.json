@@ -41,7 +41,7 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/Lee2277-t/dsh-repo-audit.git"
+    "url": "git+https://github.com/Lee2277-t/repo-audit.git"
   },
   "dependencies": {
     "@deepseek-ai/schemastery": "^3.18.1"

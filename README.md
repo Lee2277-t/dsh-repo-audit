@@ -1,9 +1,11 @@
-# dsh-repo-audit
+# repo-audit
 
 **中文** · [English](README.en.md)
 
-[![ci](https://github.com/Lee2277-t/dsh-repo-audit/actions/workflows/ci.yml/badge.svg)](https://github.com/Lee2277-t/dsh-repo-audit/actions/workflows/ci.yml)
+[![ci](https://github.com/Lee2277-t/repo-audit/actions/workflows/ci.yml/badge.svg)](https://github.com/Lee2277-t/repo-audit/actions/workflows/ci.yml)
 [![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
+> 原名 `dsh-repo-audit`（npm 包名 `@lee2277/dsh-repo-audit` 保持兼容，旧 GitHub 地址自动 301 跳转）。
 
 把一个目录推到公开仓库之前，先机器扫一遍：凭据特征、本机绝对路径、缺失的
 README/LICENSE/.gitignore、超阈值大文件，一次跑完，每条命中都带文件:行号和原文片段。
@@ -15,7 +17,7 @@ README/LICENSE/.gitignore、超阈值大文件，一次跑完，每条命中都�
 
 ```bash
 # 1. 装进当前 DSH profile
-dsh plugin add github:Lee2277-t/dsh-repo-audit
+dsh plugin add github:Lee2277-t/repo-audit
 ```
 
 ```text
@@ -27,13 +29,13 @@ repo_audit({ path: "D:/work/my-project" })
 不需要 `npm install`）：
 
 ```bash
-git clone https://github.com/Lee2277-t/dsh-repo-audit
-node dsh-repo-audit/examples/ci-audit.mjs D:/work/my-project --fail-on block
+git clone https://github.com/Lee2277-t/repo-audit
+node repo-audit/examples/ci-audit.mjs D:/work/my-project --fail-on block
 
 # 借鉴 gitleaks：仅扫暂存区、日志脱敏、基线降噪、SARIF 2.1.0、高熵候选与自定义规则配置
-node dsh-repo-audit/examples/ci-audit.mjs . --staged --redact --format sarif
-node dsh-repo-audit/examples/ci-audit.mjs . --write-baseline .repo-audit-baseline.json --fail-on never
-node dsh-repo-audit/examples/ci-audit.mjs . --baseline .repo-audit-baseline.json --redact --entropy --fail-on block
+node repo-audit/examples/ci-audit.mjs . --staged --redact --format sarif
+node repo-audit/examples/ci-audit.mjs . --write-baseline .repo-audit-baseline.json --fail-on never
+node repo-audit/examples/ci-audit.mjs . --baseline .repo-audit-baseline.json --redact --entropy --fail-on block
 ```
 
 仓库同时提供 `.pre-commit-hooks.yaml`，也支持在目标目录放 `.repo-audit.json`（或 `--config`）配置 `ignorePaths`、`ignoreKinds` 与 `extraSecretPatterns`。`--fail-on block` 时，凭据命中会以非 0 退出，可以直接当发布门禁；完整用法见 [docs/sample-report.md](docs/sample-report.md)。
@@ -47,7 +49,7 @@ node dsh-repo-audit/examples/ci-audit.mjs . --baseline .repo-audit-baseline.json
   "mcpServers": {
     "repo-audit": {
       "command": "node",
-      "args": ["/path/to/dsh-repo-audit/bin/mcp-server.mjs"]
+      "args": ["/path/to/repo-audit/bin/mcp-server.mjs"]
     }
   }
 }

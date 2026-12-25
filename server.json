@@ -1,10 +1,10 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
-  "name": "io.github.lee2277-t/dsh-repo-audit",
-  "description": "Zero-dependency pre-publish repository & credential auditor exposed as both a DSH plugin and a universal stdio MCP server.",
+  "name": "io.github.lee2277-t/repo-audit",
+  "description": "Zero-dependency pre-publish repository & credential auditor exposed as a universal stdio MCP server, CLI, pre-commit hook, and DSH plugin.",
   "version": "1.2.0",
   "repository": {
-    "url": "https://github.com/Lee2277-t/dsh-repo-audit",
+    "url": "https://github.com/Lee2277-t/repo-audit",
     "source": "github"
   },
   "packages": [
